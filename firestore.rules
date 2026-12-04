@@ -1,0 +1,337 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerUid) {
+      return isVerifiedUser() && ownerUid == request.auth.uid;
+    }
+
+    function isValidOptionStr(opt) {
+      return opt is string && opt.size() >= 1 && opt.size() <= 500;
+    }
+
+    function isValidQuiz(data) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'title',
+          'description',
+          'topic',
+          'durationMinutes',
+          'maxSubmissions',
+          'questionCount',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'title',
+          'description',
+          'topic',
+          'durationMinutes',
+          'maxSubmissions',
+          'questionCount',
+          'isPublic',
+          'shareCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 100 &&
+        data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 360 &&
+        data.maxSubmissions is int && data.maxSubmissions >= 0 && data.maxSubmissions <= 999 &&
+        data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 200 &&
+        data.isPublic is bool &&
+        (!('shareCount' in data) || (data.shareCount is int && data.shareCount >= 0 && data.shareCount <= 1000000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQuestion(data) {
+      return data.keys().hasAll([
+          'id',
+          'quizId',
+          'ownerUid',
+          'isPublic',
+          'order',
+          'type',
+          'prompt',
+          'options',
+          'correctIndex',
+          'explanation',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'quizId',
+          'ownerUid',
+          'isPublic',
+          'order',
+          'type',
+          'prompt',
+          'options',
+          'correctIndex',
+          'explanation',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.quizId) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        data.isPublic is bool &&
+        data.order is int && data.order >= 0 && data.order <= 500 &&
+        data.type in ['multiple_choice', 'true_false'] &&
+        data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000 &&
+        data.options is list &&
+        data.options.size() >= 2 && data.options.size() <= 6 &&
+        isValidOptionStr(data.options[0]) &&
+        isValidOptionStr(data.options[1]) &&
+        (data.options.size() < 3 || isValidOptionStr(data.options[2])) &&
+        (data.options.size() < 4 || isValidOptionStr(data.options[3])) &&
+        (data.options.size() < 5 || isValidOptionStr(data.options[4])) &&
+        (data.options.size() < 6 || isValidOptionStr(data.options[5])) &&
+        data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex < data.options.size() &&
+        data.explanation is string && data.explanation.size() <= 2000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAttempt(data) {
+      return data.keys().hasAll([
+          'id',
+          'quizId',
+          'quizTitle',
+          'userId',
+          'submittedAt',
+          'timedOut',
+          'score',
+          'total',
+          'percentage',
+          'elapsedSeconds',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'quizId',
+          'quizTitle',
+          'userId',
+          'submittedAt',
+          'timedOut',
+          'score',
+          'total',
+          'percentage',
+          'elapsedSeconds',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.quizId) &&
+        data.quizTitle is string && data.quizTitle.size() >= 1 && data.quizTitle.size() <= 200 &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.submittedAt is string && data.submittedAt.size() >= 10 && data.submittedAt.size() <= 64 &&
+        data.timedOut is bool &&
+        data.score is int && data.score >= 0 && data.score <= 200 &&
+        data.total is int && data.total >= 1 && data.total <= 200 &&
+        data.percentage is int && data.percentage >= 0 && data.percentage <= 100 &&
+        data.elapsedSeconds is int && data.elapsedSeconds >= 1 && data.elapsedSeconds <= 86400 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'id',
+          'quizId',
+          'quizOwnerUid',
+          'quizTitle',
+          'respondentName',
+          'submittedAt',
+          'timedOut',
+          'score',
+          'total',
+          'percentage',
+          'elapsedSeconds',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'quizId',
+          'quizOwnerUid',
+          'quizTitle',
+          'respondentName',
+          'submittedAt',
+          'timedOut',
+          'score',
+          'total',
+          'percentage',
+          'elapsedSeconds',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.quizId) &&
+        isValidId(data.quizOwnerUid) &&
+        data.quizTitle is string && data.quizTitle.size() >= 1 && data.quizTitle.size() <= 200 &&
+        data.respondentName is string && data.respondentName.size() <= 120 &&
+        data.submittedAt is string && data.submittedAt.size() >= 10 && data.submittedAt.size() <= 64 &&
+        data.timedOut is bool &&
+        data.score is int && data.score >= 0 && data.score <= 200 &&
+        data.total is int && data.total >= 1 && data.total <= 200 &&
+        data.score <= data.total &&
+        data.percentage is int && data.percentage >= 0 && data.percentage <= 100 &&
+        data.elapsedSeconds is int && data.elapsedSeconds >= 1 && data.elapsedSeconds <= 86400 &&
+        data.createdAt is timestamp;
+    }
+
+    match /quizzes/{quizId} {
+      allow get: if isValidId(quizId) && (resource == null || existing().isPublic == true || isOwner(existing().ownerUid));
+      allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(quizId) &&
+        isValidQuiz(incoming()) &&
+        incoming().id == quizId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(quizId) &&
+        isValidQuiz(incoming()) &&
+        isOwner(existing().ownerUid) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'topic',
+          'durationMinutes',
+          'maxSubmissions',
+          'questionCount',
+          'isPublic',
+          'shareCount',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(quizId) && isOwner(existing().ownerUid);
+
+      match /questions/{questionId} {
+        allow get: if isValidId(quizId) && isValidId(questionId) &&
+          (resource == null || existing().isPublic == true || isOwner(existing().ownerUid));
+        allow list: if isValidId(quizId) &&
+          (existing().isPublic == true || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+
+        allow create: if isVerifiedUser() &&
+          isValidId(quizId) &&
+          isValidId(questionId) &&
+          isValidQuestion(incoming()) &&
+          incoming().id == questionId &&
+          incoming().quizId == quizId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/quizzes/$(quizId)) &&
+          get(/databases/$(database)/documents/quizzes/$(quizId)).data.ownerUid == request.auth.uid &&
+          incoming().isPublic == get(/databases/$(database)/documents/quizzes/$(quizId)).data.isPublic;
+
+        allow update: if isVerifiedUser() &&
+          isValidId(quizId) &&
+          isValidId(questionId) &&
+          isValidQuestion(incoming()) &&
+          isOwner(existing().ownerUid) &&
+          incoming().id == existing().id &&
+          incoming().quizId == existing().quizId &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'order',
+            'type',
+            'prompt',
+            'options',
+            'correctIndex',
+            'explanation',
+            'isPublic'
+          ]) &&
+          exists(/databases/$(database)/documents/quizzes/$(quizId)) &&
+          get(/databases/$(database)/documents/quizzes/$(quizId)).data.ownerUid == request.auth.uid &&
+          incoming().isPublic == get(/databases/$(database)/documents/quizzes/$(quizId)).data.isPublic;
+
+        allow delete: if isValidId(quizId) &&
+          isValidId(questionId) &&
+          isOwner(existing().ownerUid) &&
+          exists(/databases/$(database)/documents/quizzes/$(quizId)) &&
+          get(/databases/$(database)/documents/quizzes/$(quizId)).data.ownerUid == request.auth.uid;
+      }
+
+      match /submissions/{submissionId} {
+        allow get: if isValidId(quizId) && isValidId(submissionId) &&
+          isOwner(existing().quizOwnerUid);
+        allow list: if isValidId(quizId) && isVerifiedUser() &&
+          existing().quizOwnerUid == request.auth.uid;
+
+        allow create: if isValidId(quizId) &&
+          isValidId(submissionId) &&
+          isValidSubmission(incoming()) &&
+          incoming().id == submissionId &&
+          incoming().quizId == quizId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/quizzes/$(quizId)) &&
+          incoming().quizOwnerUid == get(/databases/$(database)/documents/quizzes/$(quizId)).data.ownerUid &&
+          (
+            get(/databases/$(database)/documents/quizzes/$(quizId)).data.isPublic == true ||
+            isOwner(get(/databases/$(database)/documents/quizzes/$(quizId)).data.ownerUid)
+          );
+
+        allow update: if false;
+        allow delete: if isValidId(quizId) && isValidId(submissionId) &&
+          isOwner(existing().quizOwnerUid) &&
+          exists(/databases/$(database)/documents/quizzes/$(quizId)) &&
+          get(/databases/$(database)/documents/quizzes/$(quizId)).data.ownerUid == request.auth.uid;
+      }
+    }
+
+    match /users/{userId}/attempts/{attemptId} {
+      allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId) && existing().userId == userId;
+      allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(attemptId) &&
+        userId == request.auth.uid &&
+        isValidAttempt(incoming()) &&
+        incoming().id == attemptId &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(userId) && isValidId(attemptId) && isOwner(userId) && existing().userId == userId;
+    }
+  }
+}

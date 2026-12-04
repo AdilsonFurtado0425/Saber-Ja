@@ -1,0 +1,6 @@
+{
+  "name": "Saber Já",
+  "description": "Plataforma acessível de simulados de preparação com correção automática, partilha local e suporte de acessibilidade.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

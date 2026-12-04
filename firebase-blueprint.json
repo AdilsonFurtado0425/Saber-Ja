@@ -1,0 +1,332 @@
+{
+  "entities": {
+    "Quiz": {
+      "title": "Quiz",
+      "description": "A preparation quiz created in Saber Já that can be shared across devices.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique quiz identifier."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the quiz creator."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Quiz title."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional quiz description."
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Quiz topic or subject."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Time limit in minutes (0 means unlimited)."
+        },
+        "maxSubmissions": {
+          "type": "integer",
+          "description": "Maximum allowed submissions per user (0 means unlimited)."
+        },
+        "questionCount": {
+          "type": "integer",
+          "description": "Total number of questions in this quiz."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether anyone with the direct link can open and solve this quiz."
+        },
+        "shareCount": {
+          "type": "integer",
+          "description": "Number of times this quiz has been shared."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "title",
+        "description",
+        "topic",
+        "durationMinutes",
+        "maxSubmissions",
+        "questionCount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "A single question belonging to a quiz.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique question identifier."
+        },
+        "quizId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent quiz identifier."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Creator UID matching the parent quiz."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Mirrors parent quiz visibility for list query safety."
+        },
+        "order": {
+          "type": "integer",
+          "description": "Zero-based display order."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["multiple_choice", "true_false"],
+          "description": "Question format."
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Question statement."
+        },
+        "options": {
+          "type": "array",
+          "description": "Bounded list of 2 to 6 answer option strings."
+        },
+        "correctIndex": {
+          "type": "integer",
+          "description": "Zero-based index of the correct option."
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional explanation shown during results review."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "ownerUid",
+        "isPublic",
+        "order",
+        "type",
+        "prompt",
+        "options",
+        "correctIndex",
+        "explanation",
+        "createdAt"
+      ]
+    },
+    "Attempt": {
+      "title": "Attempt",
+      "description": "Summary of a completed quiz submission stored privately under the user's UID.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Attempt identifier."
+        },
+        "quizId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target quiz identifier."
+        },
+        "quizTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Quiz title snapshot at submission."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID."
+        },
+        "submittedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "description": "ISO submission timestamp."
+        },
+        "timedOut": {
+          "type": "boolean",
+          "description": "Whether time expired before manual submission."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Number of correct answers."
+        },
+        "total": {
+          "type": "integer",
+          "description": "Total number of questions graded."
+        },
+        "percentage": {
+          "type": "integer",
+          "description": "Score percentage 0-100."
+        },
+        "elapsedSeconds": {
+          "type": "integer",
+          "description": "Duration taken in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when recorded."
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "quizTitle",
+        "userId",
+        "submittedAt",
+        "timedOut",
+        "score",
+        "total",
+        "percentage",
+        "elapsedSeconds",
+        "createdAt"
+      ]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "A collected quiz result submitted by a participant (locally or via a shared quiz link), readable by the quiz owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique submission identifier."
+        },
+        "quizId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target quiz identifier."
+        },
+        "quizOwnerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the quiz owner authorized to read and manage collected results."
+        },
+        "quizTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Quiz title snapshot."
+        },
+        "respondentName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional participant name entered before submitting."
+        },
+        "submittedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "description": "ISO submission timestamp."
+        },
+        "timedOut": {
+          "type": "boolean",
+          "description": "Whether the timer expired before manual submission."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Number of correct answers."
+        },
+        "total": {
+          "type": "integer",
+          "description": "Total number of questions."
+        },
+        "percentage": {
+          "type": "integer",
+          "description": "Score percentage 0-100."
+        },
+        "elapsedSeconds": {
+          "type": "integer",
+          "description": "Elapsed time in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when recorded."
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "quizOwnerUid",
+        "quizTitle",
+        "respondentName",
+        "submittedAt",
+        "timedOut",
+        "score",
+        "total",
+        "percentage",
+        "elapsedSeconds",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/Quiz" },
+      "description": "Quizzes created by authenticated users; directly fetchable by ID when isPublic is true so recipients on other devices can solve them."
+    },
+    "/quizzes/{quizId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "Questions belonging to a quiz, protected by the parent quiz ownerUid."
+    },
+    "/quizzes/{quizId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Collected quiz results submitted for a quiz; writable on public quiz submission and readable/deletable only by the quiz owner."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/Attempt" },
+      "description": "Private submission summaries scoped strictly to the authenticated user."
+    }
+  }
+}
